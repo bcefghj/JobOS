@@ -23,6 +23,12 @@ _MIGRATE_COLUMNS = [
     ("full_jd", "TEXT"),
     ("deadline", "TEXT"),
     ("source_url", "TEXT"),
+    ("jd_summary", "TEXT"),
+    ("core_duties", "TEXT"),
+    ("hard_requirements", "TEXT"),
+    ("bonus_points", "TEXT"),
+    ("tech_stack", "TEXT"),
+    ("currency", "TEXT"),
 ]
 
 
@@ -131,6 +137,7 @@ def insert_job(
     company_stage: str = "", welfare: str = "",
     hr_name: str = "", hr_title: str = "", chat_url: str = "",
     full_jd: str = "", deadline: str = "", source_url: str = "",
+    currency: str = "",
 ) -> int | None:
     conn = get_conn()
     try:
@@ -140,14 +147,14 @@ def insert_job(
                 description, requirements, url, posted_date,
                 skills, degree, experience, company_size, company_industry,
                 company_stage, welfare, hr_name, hr_title, chat_url,
-                full_jd, deadline, source_url)
+                full_jd, deadline, source_url, currency)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (platform, job_id or f"{company}_{title}", title, company, location,
              salary, job_type, description, requirements, url, posted_date,
              skills, degree, experience, company_size, company_industry,
              company_stage, welfare, hr_name, hr_title, chat_url,
-             full_jd, deadline, source_url),
+             full_jd, deadline, source_url, currency),
         )
         conn.commit()
         return cur.lastrowid
@@ -163,6 +170,40 @@ def update_job_score(job_db_id: int, score: float, details: dict):
     )
     conn.commit()
     conn.close()
+
+
+def get_job_by_platform_jobid(platform: str, job_id: str) -> dict | None:
+    """Look up a job by (platform, job_id) - the natural unique key."""
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT * FROM jobs WHERE platform=? AND job_id=?",
+        (platform, job_id),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def update_job_jd(platform: str, job_id: str, full_jd: str, salary: str = "") -> bool:
+    """Update full_jd (and salary if non-empty) for a job by (platform, job_id).
+
+    Used after insert_job hits INSERT OR IGNORE on an existing row, so the
+    full_jd fetched from the detail page can still be written back.
+    Returns True if a row was updated.
+    """
+    conn = get_conn()
+    if salary:
+        cur = conn.execute(
+            "UPDATE jobs SET full_jd=?, salary=? WHERE platform=? AND job_id=?",
+            (full_jd, salary, platform, job_id),
+        )
+    else:
+        cur = conn.execute(
+            "UPDATE jobs SET full_jd=? WHERE platform=? AND job_id=?",
+            (full_jd, platform, job_id),
+        )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
 
 
 def get_jobs(*, min_score: float | None = None, status: str | None = None,

@@ -1,10 +1,13 @@
 llm:
-  provider: minimax
-  model: MiniMax-M2.7
-  base_url: https://api.minimaxi.com/v1
-  api_key: YOUR_MINIMAX_API_KEY  # 替换为你的 MiniMax API Key
+  # Anthropic-compatible endpoint via Volcengine Ark (火山引擎方舟 /api/coding proxy).
+  # Real api_key lives in config.local.yaml (gitignored). See README for setup.
+  provider: volcengine_ark_anthropic
+  model: glm-5.2
+  base_url: https://ark.cn-beijing.volces.com/api/coding
+  api_key: YOUR_ARK_API_KEY  # 替换为你的 Volcengine Ark API Key (ark-xxx)，或写入 config.local.yaml
   max_tokens: 4096
   temperature: 0.7
+  thinking: disabled  # glm-5.2 extended thinking off (set to "enabled" to opt in)
 
 search:
   default_location: 武汉

@@ -16,7 +16,7 @@ import db
 
 logger = logging.getLogger(__name__)
 
-Platform = Literal["boss", "boss_drission", "boss_cookie", "nowcoder", "liepin", "curated"]
+Platform = Literal["boss", "boss_drission", "boss_cookie", "nowcoder", "liepin", "jobsdb", "jobsdb_drission", "ctgoodjobs", "ctgoodjobs_drission", "curated"]
 
 DEFAULT_PLATFORMS: list[Platform] = ["boss", "nowcoder", "liepin"]
 
@@ -76,6 +76,22 @@ def _fetch_platform(platform: str, keyword: str, location: str, max_pages: int) 
     elif platform == "liepin":
         from crawlers.liepin import search_liepin
         return search_liepin(keyword, location, max_pages=max_pages)
+
+    elif platform == "jobsdb":
+        from crawlers.jobsdb import search_jobsdb
+        return search_jobsdb(keyword, location, max_pages=max_pages)
+
+    elif platform == "jobsdb_drission":
+        from crawlers.jobsdb_drission import search_jobsdb_drission
+        return search_jobsdb_drission(keyword, location, max_pages=max_pages)
+
+    elif platform == "ctgoodjobs":
+        from crawlers.ctgoodjobs import search_ctgoodjobs
+        return search_ctgoodjobs(keyword, location, max_pages=max_pages)
+
+    elif platform == "ctgoodjobs_drission":
+        from crawlers.ctgoodjobs_drission import search_ctgoodjobs_drission
+        return search_ctgoodjobs_drission(keyword, location, max_pages=max_pages)
 
     elif platform == "curated":
         from crawlers.boss import search_boss_jobs
@@ -181,6 +197,7 @@ def _store_jobs(jobs: list[dict]) -> list[dict]:
             full_jd=job.get("full_jd", ""),
             deadline=job.get("deadline", ""),
             source_url=job.get("source_url", ""),
+            currency=job.get("currency", ""),
         )
         if row_id:
             job["db_id"] = row_id
