@@ -32,10 +32,17 @@ COLUMN_MAP = {
     "posted_date": "发布日期",
     "deadline": "截止日期",
     "scraped_at": "采集时间",
+    "jd_summary": "JD摘要",
+    "core_duties": "核心职责",
+    "hard_requirements": "硬性要求",
+    "bonus_points": "加分项",
+    "tech_stack": "技术栈",
+    "full_jd": "完整JD",
 }
 
 CORE_COLUMNS = [
     "company", "title", "location", "salary", "job_type", "platform",
+    "jd_summary", "core_duties", "hard_requirements", "bonus_points", "tech_stack",
     "skills", "degree", "experience", "company_size", "company_industry",
     "welfare", "hr_name", "score", "status", "url", "chat_url",
     "posted_date",
@@ -106,8 +113,19 @@ def _write_jobs_sheet(writer: pd.ExcelWriter, df: pd.DataFrame):
     for i, col in enumerate(df.columns):
         max_len = df[col].astype(str).map(len).max()
         header_len = len(str(col))
-        width = min(max(max_len, header_len) + 4, 45)
+        # Long-text columns (完整JD, 核心职责, etc.) get wider width + text wrap.
+        if max_len > 60:
+            width = 60
+        else:
+            width = min(max(max_len, header_len) + 4, 45)
         ws.set_column(i, i, width)
+
+    # Apply text_wrap + top-align to long-text columns so content is visible.
+    long_text_fmt = wb.add_format({"text_wrap": True, "valign": "top"})
+    for i, col in enumerate(df.columns):
+        if df[col].astype(str).map(len).max() > 60:
+            for row_idx in range(len(df)):
+                ws.write(row_idx + 1, i, str(df.iloc[row_idx][col]), long_text_fmt)
 
     ws.freeze_panes(1, 0)
     ws.autofilter(0, 0, len(df), len(df.columns) - 1)

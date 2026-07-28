@@ -36,7 +36,7 @@ def search(keyword, location):
 @click.option("--keyword", "-k", default="AI Agent", help="搜索关键词")
 @click.option("--location", "-l", default="武汉", help="目标城市")
 @click.option("--platform", "-p", multiple=True,
-              type=click.Choice(["boss", "boss_drission", "nowcoder", "liepin", "curated"]),
+              type=click.Choice(["boss", "boss_drission", "nowcoder", "liepin", "jobsdb", "jobsdb_drission", "ctgoodjobs", "ctgoodjobs_drission", "curated"]),
               help="指定平台(可多选)")
 @click.option("--pages", default=3, help="每个平台爬取页数")
 def crawl(keyword, location, platform, pages):

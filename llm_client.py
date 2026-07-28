@@ -1,11 +1,16 @@
-"""MiniMax M2.7 LLM client, OpenAI SDK compatible."""
+"""LLM client via Anthropic-compatible endpoint (Volcengine Ark /coding).
+
+Uses the Anthropic SDK against an Anthropic Messages API base_url.
+Default config targets Volcengine Ark's /api/coding proxy serving glm-5.2.
+"""
 
 from __future__ import annotations
 
 import json
+import re
 import yaml
 from pathlib import Path
-from openai import OpenAI
+from anthropic import Anthropic
 
 _CONFIG_LOCAL = Path(__file__).parent / "config.local.yaml"
 _CONFIG_PATH = Path(__file__).parent / "config.yaml"
@@ -17,9 +22,9 @@ def _load_config() -> dict:
         return yaml.safe_load(f)
 
 
-def get_client() -> OpenAI:
+def get_client() -> Anthropic:
     cfg = _load_config()["llm"]
-    return OpenAI(api_key=cfg["api_key"], base_url=cfg["base_url"])
+    return Anthropic(api_key=cfg["api_key"], base_url=cfg["base_url"])
 
 
 def chat(
@@ -36,19 +41,24 @@ def chat(
 
     kwargs: dict = {
         "model": model or cfg["model"],
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt},
-        ],
+        "system": system,
+        "messages": [{"role": "user", "content": prompt}],
         "temperature": temperature if temperature is not None else cfg["temperature"],
         "max_tokens": max_tokens or cfg["max_tokens"],
     }
-    if response_format:
-        kwargs["response_format"] = response_format
+    # glm-5.2 defaults to extended thinking; disable unless config opts in.
+    thinking = cfg.get("thinking", "disabled")
+    if thinking == "disabled":
+        kwargs["thinking"] = {"type": "disabled"}
 
-    resp = client.chat.completions.create(**kwargs)
-    content = resp.choices[0].message.content or ""
-    import re
+    resp = client.messages.create(**kwargs)
+    # Response may contain ThinkingBlock + TextBlock; keep only text-bearing blocks.
+    texts = []
+    for block in resp.content:
+        text = getattr(block, "text", None)
+        if text:
+            texts.append(text)
+    content = "".join(texts)
     content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
     return content
 
@@ -61,7 +71,6 @@ def chat_json(prompt: str, *, system: str = "你是一个专业的AI求职助手
 
 def _extract_json(text: str) -> str:
     """Strip think tags, markdown fences, and other noise to extract pure JSON."""
-    import re
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
     text = text.strip()
     if "```" in text:

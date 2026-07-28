@@ -17,7 +17,10 @@ build/
 # 数据库（用户本地数据，不上传）
 data/jobs.db
 
-# 生成的输出文件（保留示例xlsx/csv/json，忽略PDF）
+# 生成的输出文件（忽略所有 xlsx/csv/json/pdf，避免提交本地跑出来的数据）
+data/outputs/*.xlsx
+data/outputs/*.csv
+data/outputs/*.json
 data/outputs/*.pdf
 
 # 本地配置（含真实 API Key，不上传）
@@ -27,6 +30,12 @@ config.local.yaml
 data/.boss_browser_profile/
 data/.boss_browser/
 data/.boss_cookies.txt
+
+# 香港求职平台浏览器 profile（含登录 Cookie + CAPTCHA 状态，不上传）
+data/.hk_browser_profile/
+
+# Claude Code 本地配置
+.claude/
 
 # 临时搜索脚本（用户特定）
 search_hefei.py
